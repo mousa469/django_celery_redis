@@ -1,0 +1,54 @@
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    image: django-app:v1
+    container_name: django-app
+    networks:
+      - backend-net
+    volumes:
+      - D:\projects\django_redis_celery\core:/app/core
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  redis_insight:
+    image: redis/redisinsight:latest
+    ports:
+      - "5540:5540"
+    container_name: redis_insight
+    networks:
+      - backend-net
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - backend-net
+    container_name: redis
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  celery:
+    build: .
+    container_name: celery
+    command: celery -A core worker --loglevel=info
+    volumes:
+      - D:\projects\django_redis_celery\core:/app/core
+    networks:
+      - backend-net
+    depends_on:
+      redis:
+        condition: service_healthy
+
+networks:
+  backend-net:
+    driver: bridge
